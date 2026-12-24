@@ -378,18 +378,39 @@ async function main() {
     let targetAttempt = 0;
     const pageTarget = await waitFor(
       async () => {
-        const res = await fetch(`http://127.0.0.1:${CDP_PORT}/json/list`);
-        if (res.ok) {
-          const targets = await res.json();
-          const page = targets.find((t) => t.type === 'page' && t.webSocketDebuggerUrl);
-          if (page) return page;
+        try {
+          const res = await fetch(`http://127.0.0.1:${CDP_PORT}/json/list`);
+          if (res.ok) {
+            const targets = await res.json();
+            const page = targets.find((t) => t.type === 'page' && t.webSocketDebuggerUrl);
+            if (page) return page;
+          }
+        } catch {
+          // If Chrome exited during first-run modal dismissal, relaunch cleanly
+          const pid = adb(['shell', 'pidof', CHROME_PKG], { allowFail: true });
+          if (!pid) {
+            console.log('🔄 Chrome exited during FRE; relaunching Chrome for Android...');
+            adb([
+              'shell',
+              'am',
+              'start',
+              '-W',
+              '-n',
+              `${CHROME_PKG}/com.google.android.apps.chrome.Main`,
+              '-a',
+              'android.intent.action.VIEW',
+              '-d',
+              `http://localhost:${MOCK_PORT}/`
+            ], { allowFail: true });
+            adb(['forward', `tcp:${CDP_PORT}`, 'localabstract:chrome_devtools_remote'], { allowFail: true });
+          }
         }
         if (targetAttempt++ % 3 === 1) {
           dismissChromeModalsIfPresent();
         }
         return null;
       },
-      { timeoutMs: 35_000, intervalMs: 1200, label: 'Chrome Android page target' }
+      { timeoutMs: 45_000, intervalMs: 1500, label: 'Chrome Android page target' }
     );
     console.log('📄 Active Chrome tab:', pageTarget.url);
 

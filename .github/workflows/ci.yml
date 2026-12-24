@@ -53,7 +53,7 @@ jobs:
       - name: Run Chrome for Android Bookmarklet Validator in Emulator
         uses: reactivecircus/android-emulator-runner@v2
         with:
-          api-level: 33
+          api-level: 34
           arch: x86_64
           target: google_apis
           profile: pixel_6

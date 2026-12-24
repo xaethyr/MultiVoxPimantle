@@ -100,7 +100,7 @@ npm run verify
 npm run test:android
 ```
 
-> **CI / Android Emulator Validation**: [.github/workflows/ci.yml](.github/workflows/ci.yml) runs `npm run verify` on every push/PR, then boots a KVM-accelerated Android 13 (API 33 `google_apis`) emulator with real Chrome for Android and executes `tests/android-chrome-bookmarklet.mjs` via ADB + Chrome DevTools Protocol against both a clean local mock and live `https://semantle.pimanrul.es/`, uploading screenshots as build artifacts.
+> **CI / Android Emulator Validation**: [.github/workflows/ci.yml](.github/workflows/ci.yml) runs `npm run verify` on every push/PR, then boots a KVM-accelerated Android 14 (API 34 `google_apis`) emulator with real Chrome for Android and executes `tests/android-chrome-bookmarklet.mjs` via ADB + Chrome DevTools Protocol against both a clean local mock and live `https://semantle.pimanrul.es/`, uploading screenshots as build artifacts.
 
 ### Project Layout
 
