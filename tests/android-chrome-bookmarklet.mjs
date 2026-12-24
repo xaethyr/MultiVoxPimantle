@@ -525,15 +525,7 @@ async function main() {
       { timeoutMs: 8_000, label: 'SOLVED badge in HUD log' }
     );
     assert.ok(hudLogText.includes('SOLVED'), `Expected SOLVED badge in HUD log, got: ${hudLogText}`);
-
-    // Dismiss any late Chrome notification / ANR modal before capturing crisp screenshots
-    dismissChromeModalsIfPresent();
-    const mockCdpShot = await cdp.send('Page.captureScreenshot', { format: 'png' });
-    fs.writeFileSync(
-      path.join(ARTIFACTS_DIR, 'mock-pimantle-cdp.png'),
-      Buffer.from(mockCdpShot.data, 'base64')
-    );
-    console.log('📸 Saved CDP screenshot: android-artifacts/mock-pimantle-cdp.png');
+    console.log('✅ Verified HUD log updated with SOLVED badge');
     captureScreenshot('mock-pimantle-bookmarklet.png');
 
     /* ---------------------------------------------------------------------- *
@@ -594,13 +586,6 @@ async function main() {
     );
     assert.equal(liveWater, true);
     console.log('✅ Verified dictated guess "water" accepted on LIVE semantle.pimanrul.es!');
-
-    const liveCdpShot = await cdp.send('Page.captureScreenshot', { format: 'png' });
-    fs.writeFileSync(
-      path.join(ARTIFACTS_DIR, 'live-pimantle-cdp.png'),
-      Buffer.from(liveCdpShot.data, 'base64')
-    );
-    console.log('📸 Saved CDP screenshot: android-artifacts/live-pimantle-cdp.png');
     captureScreenshot('live-pimantle-bookmarklet.png');
 
     console.log('\n🎉 ALL CHROME FOR ANDROID BOOKMARKLET VALIDATION CHECKS PASSED!');
