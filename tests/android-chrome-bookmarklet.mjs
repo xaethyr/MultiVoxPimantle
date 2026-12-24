@@ -488,12 +488,19 @@ async function main() {
     assert.ok(guessedWords.includes('whale'));
     assert.ok(guessedWords.includes('dolphin'));
 
-    const hudLogText = await cdp.eval(
-      `document.getElementById('multivox-pimantle-host').shadowRoot.getElementById('mvx-log').textContent`
+    const hudLogText = await waitFor(
+      async () => {
+        const text = await cdp.eval(
+          `document.getElementById('multivox-pimantle-host').shadowRoot.getElementById('mvx-log').textContent`
+        );
+        return text && text.includes('SOLVED') ? text : null;
+      },
+      { timeoutMs: 8_000, label: 'SOLVED badge in HUD log' }
     );
     assert.ok(hudLogText.includes('SOLVED'), `Expected SOLVED badge in HUD log, got: ${hudLogText}`);
 
-    // Capture crisp composited CDP screenshot + full Android device screencap
+    // Dismiss any late Chrome notification / ANR modal before capturing crisp screenshots
+    dismissChromeModalsIfPresent();
     const mockCdpShot = await cdp.send('Page.captureScreenshot', { format: 'png' });
     fs.writeFileSync(
       path.join(ARTIFACTS_DIR, 'mock-pimantle-cdp.png'),
