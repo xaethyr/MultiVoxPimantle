@@ -79,29 +79,19 @@ function saveLogcat() {
 
 /**
  * Dismiss a single Chrome First-Run Experience / sign-in / ANR modal button
- * if Chrome or an Android ANR dialog is currently focused (never tapping the home launcher).
+ * by parsing uiautomator XML nodes and strictly verifying the node's Android
+ * package is `com.android.chrome` or `android` (never tapping launcher icons).
  */
 function dismissChromeModalsIfPresent() {
-  const focus = adb(['shell', 'dumpsys window | grep -E "mCurrentFocus|mFocusedApp" | head -n 2'], {
-    allowFail: true,
-    timeout: 8_000
-  });
-  if (focus && !/com\.android\.chrome|Application Not Responding|android/i.test(focus)) {
-    return false;
-  }
-  if (focus && /launcher|nexuslauncher|photos/i.test(focus)) {
-    return false;
-  }
-
-  const targetTexts = [
-    'Wait',
-    'Use without an account',
-    'Accept & continue',
-    'Accept &amp; continue',
-    'No thanks',
-    'Not now',
-    'Got it'
-  ];
+  const targetTexts = new Set([
+    'wait',
+    'use without an account',
+    'accept & continue',
+    'accept &amp; continue',
+    'no thanks',
+    'not now',
+    'got it'
+  ]);
 
   const dumpRes = adb(
     ['shell', 'uiautomator dump /sdcard/window_dump.xml >/dev/null && cat /sdcard/window_dump.xml'],
@@ -109,20 +99,24 @@ function dismissChromeModalsIfPresent() {
   );
   if (!dumpRes) return false;
 
-  for (const label of targetTexts) {
-    const escaped = label.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-    const regex = new RegExp(
-      `text="${escaped}"[^>]*bounds="\\[(\\d+),(\\d+)\\]\\[(\\d+),(\\d+)\\]"`,
-      'i'
-    );
-    const m = dumpRes.match(regex);
-    if (m) {
-      const x = Math.round((Number(m[1]) + Number(m[3])) / 2);
-      const y = Math.round((Number(m[2]) + Number(m[4])) / 2);
-      console.log(`👆 Dismissing modal button "${label}" at (${x}, ${y})`);
-      adb(['shell', 'input', 'tap', String(x), String(y)], { allowFail: true });
-      return true;
-    }
+  const nodeRegex = /<node\b([^>]+?)\/?>/g;
+  let match;
+  while ((match = nodeRegex.exec(dumpRes)) !== null) {
+    const attrs = match[1];
+    const pkg = (attrs.match(/\bpackage="([^"]*)"/) || [])[1] || '';
+    if (pkg !== CHROME_PKG && pkg !== 'android') continue;
+
+    const text = (attrs.match(/\btext="([^"]*)"/) || [])[1] || '';
+    if (!targetTexts.has(text.trim().toLowerCase())) continue;
+
+    const bounds = attrs.match(/\bbounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/);
+    if (!bounds) continue;
+
+    const x = Math.round((Number(bounds[1]) + Number(bounds[3])) / 2);
+    const y = Math.round((Number(bounds[2]) + Number(bounds[4])) / 2);
+    console.log(`👆 Dismissing [${pkg}] modal button "${text}" at (${x}, ${y})`);
+    adb(['shell', 'input', 'tap', String(x), String(y)], { allowFail: true });
+    return true;
   }
   return false;
 }
