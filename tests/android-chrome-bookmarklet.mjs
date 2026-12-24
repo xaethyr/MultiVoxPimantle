@@ -375,15 +375,21 @@ async function main() {
     );
     console.log('✅ Connected to Chrome Android CDP:', versionInfo.Browser);
 
+    let targetAttempt = 0;
     const pageTarget = await waitFor(
       async () => {
-        dismissChromeModalsIfPresent();
         const res = await fetch(`http://127.0.0.1:${CDP_PORT}/json/list`);
-        if (!res.ok) return null;
-        const targets = await res.json();
-        return targets.find((t) => t.type === 'page' && t.webSocketDebuggerUrl);
+        if (res.ok) {
+          const targets = await res.json();
+          const page = targets.find((t) => t.type === 'page' && t.webSocketDebuggerUrl);
+          if (page) return page;
+        }
+        if (targetAttempt++ % 3 === 1) {
+          dismissChromeModalsIfPresent();
+        }
+        return null;
       },
-      { timeoutMs: 30_000, intervalMs: 1000, label: 'Chrome Android page target' }
+      { timeoutMs: 35_000, intervalMs: 1200, label: 'Chrome Android page target' }
     );
     console.log('📄 Active Chrome tab:', pageTarget.url);
 
