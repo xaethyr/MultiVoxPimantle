@@ -83,6 +83,7 @@ function saveLogcat() {
  */
 function dismissChromeModalsIfPresent() {
   const targetTexts = [
+    'Wait',
     'Use without an account',
     'Accept & continue',
     'Accept &amp; continue',
@@ -332,7 +333,7 @@ async function main() {
       'shell',
       'sh',
       '-c',
-      `echo "_ --disable-fre --no-default-browser-check --no-first-run --enable-remote-debugging --disable-vulkan --disable-gpu-sandbox" > /data/local/tmp/chrome-command-line && chmod 644 /data/local/tmp/chrome-command-line`
+      `echo "_ --disable-fre --no-default-browser-check --no-first-run --enable-remote-debugging --disable-vulkan" > /data/local/tmp/chrome-command-line && chmod 644 /data/local/tmp/chrome-command-line`
     ]);
 
     // Map emulator localhost:18080 -> runner mock Pimantle server
@@ -359,14 +360,18 @@ async function main() {
     // Forward Chrome's Android DevTools abstract Unix socket to local TCP port
     adb(['forward', `tcp:${CDP_PORT}`, 'localabstract:chrome_devtools_remote']);
 
-    // Wait for Chrome DevTools Protocol to respond
+    // Wait for Chrome DevTools Protocol to respond (dismissing FRE/ANR modals as they appear)
+    let versionAttempt = 0;
     const versionInfo = await waitFor(
       async () => {
+        if (versionAttempt++ % 3 === 1) {
+          dismissChromeModalsIfPresent();
+        }
         const res = await fetch(`http://127.0.0.1:${CDP_PORT}/json/version`);
         if (!res.ok) return null;
         return res.json();
       },
-      { timeoutMs: 35_000, intervalMs: 1000, label: 'Chrome Android CDP /json/version' }
+      { timeoutMs: 45_000, intervalMs: 1500, label: 'Chrome Android CDP /json/version' }
     );
     console.log('✅ Connected to Chrome Android CDP:', versionInfo.Browser);
 
