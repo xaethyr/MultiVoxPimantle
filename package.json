@@ -1,0 +1,23 @@
+{
+  "name": "multivox-pimantle",
+  "version": "2.0.0",
+  "description": "Multi-person room voice dictation browser extension + Companion Phone-Mic Relay for Pimantle / Semantle (Chrome, Edge, Firefox Desktop & Android, Safari macOS & iOS, Userscript, Bookmarklet)",
+  "type": "module",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "relay": "node relay/server.mjs",
+    "test": "node --test tests/*.test.js",
+    "verify": "npm run build && npm test"
+  },
+  "keywords": [
+    "semantle",
+    "pimantle",
+    "speech-to-text",
+    "voice-dictation",
+    "browser-extension",
+    "webextension",
+    "safari-extension",
+    "firefox-android"
+  ],
+  "license": "MIT"
+}

@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mock Pimantle — Local Voice HUD Test Page</title>
+  <style>
+    body { margin: 0; font-family: "Space Grotesk", -apple-system, sans-serif; background: #0a141a; color: #eef5f9; padding: 24px; }
+    .container { max-width: 520px; margin: 0 auto; }
+    h1 { font-size: 22px; margin-bottom: 6px; }
+    p { color: #94a3b8; font-size: 13px; margin-bottom: 16px; }
+    .guess-form { display: flex; gap: 8px; margin-bottom: 16px; }
+    .guess-input { flex: 1; padding: 10px 12px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.16); background: rgba(14,26,33,0.8); color: #fff; font-size: 15px; }
+    .guess-submit { padding: 10px 16px; border-radius: 8px; border: none; background: #0284c7; color: #fff; font-weight: 700; cursor: pointer; }
+    .guess-list { display: flex; flex-direction: column; gap: 6px; }
+    .guess-entry { display: grid; grid-template-columns: 36px 1fr 70px 64px 96px; gap: 8px; padding: 8px 12px; border-radius: 8px; background: rgba(255,255,255,0.06); font-size: 14px; }
+    .bg-hot { background: rgba(234, 88, 12, 0.35); }
+    .bg-correct { background: rgba(22, 163, 74, 0.45); font-weight: 700; }
+    #toast { min-height: 22px; color: #fca5a5; font-size: 13px; margin-bottom: 8px; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Pimantle (Local Mock Test Harness)</h1>
+    <p>Try speaking or typing words like <strong>ocean</strong>, <strong>whale</strong>, <strong>coral</strong>, <strong>submarine</strong>, <strong>dolphin</strong> (secret word: <code>dolphin</code>).</p>
+    <div id="toast"></div>
+    <form class="guess-form">
+      <input type="text" placeholder="Enter a guess" id="guess" class="guess-input" autocomplete="off" />
+      <input type="submit" value="Guess" class="guess-submit" />
+    </form>
+    <div class="guess-list" id="guess-list"></div>
+  </div>
+
+  <script>
+    const vocab = {
+      ocean: { sim: 54.21, rank: 245, flavor: 'Toasty', cls: 'bg-hot' },
+      whale: { sim: 78.44, rank: 14, flavor: '🔥🔥', cls: 'bg-hot' },
+      coral: { sim: 41.10, rank: 890, flavor: 'Warm', cls: '' },
+      submarine: { sim: 48.92, rank: 412, flavor: 'Toasty', cls: 'bg-hot' },
+      water: { sim: 35.02, rank: 2100, flavor: 'Tepid', cls: '' },
+      dog: { sim: 14.55, rank: 22000, flavor: 'Cold', cls: '' },
+      cat: { sim: 12.11, rank: 34000, flavor: 'Cold', cls: '' },
+      dolphin: { sim: 100.0, rank: 0, flavor: 'FLAMEO, HOTMAN!', cls: 'bg-correct' }
+    };
+    const guessed = new Set();
+    let idx = 0;
+
+    document.querySelector('form.guess-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const input = e.currentTarget.guess;
+      const word = input.value.toLowerCase().trim();
+      input.value = '';
+      const toast = document.getElementById('toast');
+      toast.textContent = '';
+      if (!word) return;
+      const hit = vocab[word];
+      if (!hit) {
+        toast.textContent = `I don't know the word "${word}".`;
+        return;
+      }
+      if (guessed.has(word)) return;
+      guessed.add(word);
+      idx++;
+      const row = document.createElement('div');
+      row.className = `guess-entry ${hit.cls}`;
+      row.innerHTML = `
+        <div class="guess-index">${idx}</div>
+        <div class="guess-word">${word}</div>
+        <div class="guess-similarity">${hit.sim.toFixed(2)}</div>
+        <div class="guess-rank">${hit.rank > 0 && hit.rank < 1000 ? '#' + hit.rank : '--'}</div>
+        <div class="guess-flavor">${hit.flavor}</div>
+      `;
+      document.getElementById('guess-list').prepend(row);
+    });
+  </script>
+  <script src="../dist/chrome/content.bundle.js"></script>
+</body>
+</html>

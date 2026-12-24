@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0e1a21" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <title>MultiVox Companion Mic — Pimantle</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <div class="brand">
+        <span class="dot" id="conn-dot"></span>
+        <span>MultiVox Mic</span>
+      </div>
+      <div class="room-pill" id="room-pill" hidden>
+        Room <strong id="room-code-display">----</strong>
+      </div>
+    </header>
+
+    <!-- Join Screen -->
+    <main id="join-view" class="card">
+      <h1>Join Room Mic</h1>
+      <p class="sub">Speak guesses from your phone straight onto the shared Pimantle screen — no extension required.</p>
+
+      <form id="join-form" class="form">
+        <label class="field">
+          <span>Room Code</span>
+          <input id="join-code" type="text" maxlength="6" placeholder="e.g. K7MX" autocomplete="off" autocapitalize="characters" required />
+        </label>
+
+        <label class="field">
+          <span>Your Name</span>
+          <input id="join-name" type="text" maxlength="20" placeholder="Alex" autocomplete="name" required />
+        </label>
+
+        <div class="field">
+          <span>Badge Color</span>
+          <div class="swatches" id="color-swatches"></div>
+        </div>
+
+        <button type="submit" class="btn primary">Join Room</button>
+        <p id="join-error" class="error-msg" hidden></p>
+      </form>
+    </main>
+
+    <!-- Active Companion Mic View -->
+    <main id="room-view" class="stack" hidden>
+      <!-- Closest Hit Banner -->
+      <section class="card best-card" id="best-card" hidden>
+        <span class="best-label">Closest Hit</span>
+        <div class="best-row">
+          <span class="best-word" id="best-word">--</span>
+          <span class="best-meta" id="best-meta"></span>
+        </div>
+      </section>
+
+      <!-- Solved Celebration Banner -->
+      <section class="card solved-card" id="solved-card" hidden>
+        🏆 Puzzle Solved! <span id="solved-by"></span>
+      </section>
+
+      <!-- Players Roster -->
+      <section class="players-strip" id="players-strip"></section>
+
+      <!-- Voice Control Card -->
+      <section class="card mic-card">
+        <div class="mode-tabs" role="tablist">
+          <button type="button" class="mode-tab active" data-mode="ptt">Hold to Speak</button>
+          <button type="button" class="mode-tab" data-mode="continuous">Hands-Free</button>
+        </div>
+
+        <button type="button" id="big-mic-btn" class="big-mic-btn">
+          <span class="mic-emoji" id="mic-emoji">🎙</span>
+          <span class="mic-cta" id="mic-cta">Hold to Speak Guess</span>
+        </button>
+
+        <div id="live-transcript" class="transcript empty">
+          Hold the button and say one or more words (e.g. “ocean, whale”).
+        </div>
+
+        <p id="speech-notice" class="notice" hidden></p>
+
+        <!-- Always-works keyboard dictation / manual input fallback (even on plain HTTP LAN!) -->
+        <form id="quick-form" class="quick-form">
+          <input
+            id="quick-input"
+            type="text"
+            placeholder="Or type / tap keyboard 🎙 (space-separated)…"
+            autocomplete="off"
+            autocapitalize="none"
+          />
+          <button type="submit" class="btn send-btn">Send</button>
+        </form>
+      </section>
+
+      <!-- Shared Room Guess Feed -->
+      <section class="card feed-card">
+        <div class="feed-header">
+          <span>Room Guesses</span>
+          <button type="button" id="leave-btn" class="link-btn">Leave Room</button>
+        </div>
+        <div id="feed-list" class="feed-list">
+          <div class="feed-empty">Guesses from everyone in the room appear here live.</div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script src="/app.js"></script>
+</body>
+</html>

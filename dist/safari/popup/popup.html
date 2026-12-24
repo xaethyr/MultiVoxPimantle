@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MultiVox Pimantle</title>
+  <link rel="stylesheet" href="popup.css" />
+</head>
+<body>
+  <main class="popup">
+    <header class="header">
+      <div class="brand">
+        <span class="dot" id="status-dot"></span>
+        <h1>MultiVox Pimantle</h1>
+      </div>
+      <span class="engine-badge" id="engine-badge">--</span>
+    </header>
+
+    <section id="active-section" class="card" hidden>
+      <p class="status-text" id="status-text">Ready on Pimantle</p>
+      <button type="button" id="toggle-btn" class="primary-btn">Start Room Listening</button>
+      <div class="modes">
+        <button type="button" class="mode-btn" data-mode="wake">Wake Word</button>
+        <button type="button" class="mode-btn" data-mode="shout">Shout-Out</button>
+        <button type="button" class="mode-btn" data-mode="ptt">Hold Mic</button>
+      </div>
+      <p class="tip">Tip: Use the floating HUD on the page to edit wake words, grace delay, or Whisper settings.</p>
+    </section>
+
+    <section id="inactive-section" class="card">
+      <p class="status-text">Open Pimantle to start multi-person room voice dictation.</p>
+      <button type="button" id="open-pimantle-btn" class="primary-btn">Open semantle.pimanrul.es</button>
+    </section>
+  </main>
+  <script src="popup.js"></script>
+</body>
+</html>
