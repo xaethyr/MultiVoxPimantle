@@ -332,7 +332,7 @@ async function main() {
       'shell',
       'sh',
       '-c',
-      `echo "_ --disable-fre --no-default-browser-check --no-first-run --enable-remote-debugging" > /data/local/tmp/chrome-command-line && chmod 644 /data/local/tmp/chrome-command-line`
+      `echo "_ --disable-fre --no-default-browser-check --no-first-run --enable-remote-debugging --disable-vulkan --disable-gpu-sandbox" > /data/local/tmp/chrome-command-line && chmod 644 /data/local/tmp/chrome-command-line`
     ]);
 
     // Map emulator localhost:18080 -> runner mock Pimantle server
@@ -487,6 +487,7 @@ async function main() {
       `document.getElementById('multivox-pimantle-host').shadowRoot.getElementById('mvx-log').textContent`
     );
     assert.ok(hudLogText.includes('SOLVED'), `Expected SOLVED badge in HUD log, got: ${hudLogText}`);
+    await new Promise((r) => setTimeout(r, 600));
     captureScreenshot('mock-pimantle-bookmarklet.png');
 
     /* ---------------------------------------------------------------------- *
@@ -498,7 +499,7 @@ async function main() {
 
     const liveReady = await waitFor(
       () => cdp.eval(`Boolean(document.querySelector('form.guess-form input#guess'))`),
-      { timeoutMs: 45_000, intervalMs: 1000, label: 'live semantle.pimanrul.es puzzle load' }
+      { timeoutMs: 60_000, intervalMs: 1500, label: 'live semantle.pimanrul.es puzzle load' }
     );
     assert.equal(liveReady, true);
     console.log('✅ Live Pimantle loaded on Chrome for Android');
@@ -516,7 +517,7 @@ async function main() {
             ready: !btn.disabled
           } : null;
         })()`),
-      { timeoutMs: 12_000, label: 'MultiVox HUD mount on live semantle.pimanrul.es' }
+      { timeoutMs: 15_000, label: 'MultiVox HUD mount on live semantle.pimanrul.es' }
     );
     console.log('✅ Bookmarklet mounted cleanly on LIVE semantle.pimanrul.es:', liveHud);
     assert.equal(liveHud.ready, true);
@@ -543,10 +544,11 @@ async function main() {
         cdp.eval(
           `Array.from(document.querySelectorAll('.guess-entry .guess-word')).some(e => e.textContent.trim().toLowerCase() === 'water')`
         ),
-      { timeoutMs: 12_000, label: 'dictated guess "water" on live semantle.pimanrul.es' }
+      { timeoutMs: 15_000, label: 'dictated guess "water" on live semantle.pimanrul.es' }
     );
     assert.equal(liveWater, true);
     console.log('✅ Verified dictated guess "water" accepted on LIVE semantle.pimanrul.es!');
+    await new Promise((r) => setTimeout(r, 600));
     captureScreenshot('live-pimantle-bookmarklet.png');
 
     console.log('\n🎉 ALL CHROME FOR ANDROID BOOKMARKLET VALIDATION CHECKS PASSED!');
