@@ -492,7 +492,14 @@ async function main() {
       `document.getElementById('multivox-pimantle-host').shadowRoot.getElementById('mvx-log').textContent`
     );
     assert.ok(hudLogText.includes('SOLVED'), `Expected SOLVED badge in HUD log, got: ${hudLogText}`);
-    await new Promise((r) => setTimeout(r, 600));
+
+    // Capture crisp composited CDP screenshot + full Android device screencap
+    const mockCdpShot = await cdp.send('Page.captureScreenshot', { format: 'png' });
+    fs.writeFileSync(
+      path.join(ARTIFACTS_DIR, 'mock-pimantle-cdp.png'),
+      Buffer.from(mockCdpShot.data, 'base64')
+    );
+    console.log('📸 Saved CDP screenshot: android-artifacts/mock-pimantle-cdp.png');
     captureScreenshot('mock-pimantle-bookmarklet.png');
 
     /* ---------------------------------------------------------------------- *
@@ -553,7 +560,13 @@ async function main() {
     );
     assert.equal(liveWater, true);
     console.log('✅ Verified dictated guess "water" accepted on LIVE semantle.pimanrul.es!');
-    await new Promise((r) => setTimeout(r, 600));
+
+    const liveCdpShot = await cdp.send('Page.captureScreenshot', { format: 'png' });
+    fs.writeFileSync(
+      path.join(ARTIFACTS_DIR, 'live-pimantle-cdp.png'),
+      Buffer.from(liveCdpShot.data, 'base64')
+    );
+    console.log('📸 Saved CDP screenshot: android-artifacts/live-pimantle-cdp.png');
     captureScreenshot('live-pimantle-bookmarklet.png');
 
     console.log('\n🎉 ALL CHROME FOR ANDROID BOOKMARKLET VALIDATION CHECKS PASSED!');
