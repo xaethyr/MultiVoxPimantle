@@ -1,0 +1,73 @@
+name: CI & Android Chrome Bookmarklet E2E
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  unit-and-build:
+    name: Build Targets & Unit Tests
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Build all targets and run unit & relay tests
+        run: npm run verify
+
+  android-chrome-bookmarklet:
+    name: Chrome for Android Bookmarklet E2E (Emulator)
+    needs: unit-and-build
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Build bookmarklet bundle
+        run: npm run build
+
+      - name: Enable KVM for hardware-accelerated Android Emulator
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+          ls -la /dev/kvm
+
+      - name: Run Chrome for Android Bookmarklet Validator in Emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          profile: pixel_6
+          ram-size: 2048M
+          heap-size: 512M
+          disable-animations: true
+          emulator-options: -no-snapshot-save -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: node tests/android-chrome-bookmarklet.mjs
+
+      - name: Upload Android Chrome screenshots and logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-chrome-bookmarklet-artifacts
+          path: android-artifacts/
+          if-no-files-found: ignore
+          retention-days: 14

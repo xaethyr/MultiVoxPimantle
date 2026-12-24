@@ -95,11 +95,18 @@ npm test
 
 # Build and test together
 npm run verify
+
+# Run Chrome for Android bookmarklet E2E against a connected Android emulator/device
+npm run test:android
 ```
+
+> **CI / Android Emulator Validation**: [.github/workflows/ci.yml](.github/workflows/ci.yml) runs `npm run verify` on every push/PR, then boots a KVM-accelerated Android 14 (`google_apis`) emulator with real Chrome for Android and executes `tests/android-chrome-bookmarklet.mjs` via ADB + Chrome DevTools Protocol against both a clean local mock and live `https://semantle.pimanrul.es/`, uploading screenshots as build artifacts.
 
 ### Project Layout
 
 ```text
+├── .github/workflows/
+│   └── ci.yml                   # Unit tests + real Chrome for Android emulator bookmarklet E2E
 ├── src/
 │   ├── core/
 │   │   ├── word-parser.js       # Wake-word, shout-out stop-word filter, voice commands, deduplication
@@ -125,10 +132,11 @@ npm run verify
 ├── docs/
 │   └── MOBILE_GUIDE.md          # Complete Android & iOS architecture proposal and setup instructions
 └── tests/
-    ├── word-parser.test.js      # Parser & room-chatter filtering tests
-    ├── pimantle-bridge.test.js  # Mock Pimantle DOM submission & queue tests
-    ├── qr-code.test.js          # ISO 18004 QR matrix, Reed-Solomon ECC & SVG tests
-    ├── relay-server.test.js     # End-to-end HTTP + long-poll + SSE room relay tests
-    ├── build.test.js            # Verifies all 5 build targets & manifests
-    └── mock-pimantle.html       # Local mock Pimantle page for manual HUD testing
+    ├── word-parser.test.js              # Parser & room-chatter filtering tests
+    ├── pimantle-bridge.test.js          # Mock Pimantle DOM submission & queue tests
+    ├── qr-code.test.js                  # ISO 18004 QR matrix, Reed-Solomon ECC & SVG tests
+    ├── relay-server.test.js             # End-to-end HTTP + long-poll + SSE room relay tests
+    ├── build.test.js                    # Verifies all 5 build targets & manifests
+    ├── android-chrome-bookmarklet.mjs   # Real Chrome for Android CDP E2E bookmarklet validator
+    └── mock-pimantle.html               # Local mock Pimantle page for manual HUD testing
 ```
