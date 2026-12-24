@@ -78,10 +78,21 @@ function saveLogcat() {
 }
 
 /**
- * Dismiss any Chrome First-Run Experience / sign-in / notification modals
- * using Android UIAutomator hierarchy dump if Chrome ignores --disable-fre.
+ * Dismiss a single Chrome First-Run Experience / sign-in / ANR modal button
+ * if Chrome or an Android ANR dialog is currently focused (never tapping the home launcher).
  */
 function dismissChromeModalsIfPresent() {
+  const focus = adb(['shell', 'dumpsys window | grep -E "mCurrentFocus|mFocusedApp" | head -n 2'], {
+    allowFail: true,
+    timeout: 8_000
+  });
+  if (focus && !/com\.android\.chrome|Application Not Responding|android/i.test(focus)) {
+    return false;
+  }
+  if (focus && /launcher|nexuslauncher|photos/i.test(focus)) {
+    return false;
+  }
+
   const targetTexts = [
     'Wait',
     'Use without an account',
@@ -89,40 +100,31 @@ function dismissChromeModalsIfPresent() {
     'Accept &amp; continue',
     'No thanks',
     'Not now',
-    'Continue',
-    'Got it',
-    'Skip',
-    'Dismiss',
-    'Allow'
+    'Got it'
   ];
 
-  for (let round = 0; round < 5; round++) {
-    const dumpRes = adb(
-      ['shell', 'uiautomator dump /sdcard/window_dump.xml >/dev/null && cat /sdcard/window_dump.xml'],
-      { allowFail: true, timeout: 10_000 }
-    );
-    if (!dumpRes) return;
+  const dumpRes = adb(
+    ['shell', 'uiautomator dump /sdcard/window_dump.xml >/dev/null && cat /sdcard/window_dump.xml'],
+    { allowFail: true, timeout: 10_000 }
+  );
+  if (!dumpRes) return false;
 
-    let tapped = false;
-    for (const label of targetTexts) {
-      const escaped = label.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-      const regex = new RegExp(
-        `text="${escaped}"[^>]*bounds="\\[(\\d+),(\\d+)\\]\\[(\\d+),(\\d+)\\]"`,
-        'i'
-      );
-      const m = dumpRes.match(regex);
-      if (m) {
-        const x = Math.round((Number(m[1]) + Number(m[3])) / 2);
-        const y = Math.round((Number(m[2]) + Number(m[4])) / 2);
-        console.log(`👆 Dismissing Chrome modal button "${label}" at (${x}, ${y})`);
-        adb(['shell', 'input', 'tap', String(x), String(y)], { allowFail: true });
-        Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 1200);
-        tapped = true;
-        break;
-      }
+  for (const label of targetTexts) {
+    const escaped = label.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const regex = new RegExp(
+      `text="${escaped}"[^>]*bounds="\\[(\\d+),(\\d+)\\]\\[(\\d+),(\\d+)\\]"`,
+      'i'
+    );
+    const m = dumpRes.match(regex);
+    if (m) {
+      const x = Math.round((Number(m[1]) + Number(m[3])) / 2);
+      const y = Math.round((Number(m[2]) + Number(m[4])) / 2);
+      console.log(`👆 Dismissing modal button "${label}" at (${x}, ${y})`);
+      adb(['shell', 'input', 'tap', String(x), String(y)], { allowFail: true });
+      return true;
     }
-    if (!tapped) break;
   }
+  return false;
 }
 
 /* -------------------------------------------------------------------------- *
@@ -364,14 +366,34 @@ async function main() {
     let versionAttempt = 0;
     const versionInfo = await waitFor(
       async () => {
-        if (versionAttempt++ % 3 === 1) {
-          dismissChromeModalsIfPresent();
+        try {
+          const res = await fetch(`http://127.0.0.1:${CDP_PORT}/json/version`);
+          if (res.ok) return await res.json();
+        } catch {
+          const pid = adb(['shell', 'pidof', CHROME_PKG], { allowFail: true });
+          if (!pid) {
+            console.log('🔄 Chrome not running; relaunching Chrome for Android...');
+            adb([
+              'shell',
+              'am',
+              'start',
+              '-W',
+              '-n',
+              `${CHROME_PKG}/com.google.android.apps.chrome.Main`,
+              '-a',
+              'android.intent.action.VIEW',
+              '-d',
+              `http://localhost:${MOCK_PORT}/`
+            ], { allowFail: true });
+            adb(['forward', `tcp:${CDP_PORT}`, 'localabstract:chrome_devtools_remote'], { allowFail: true });
+          } else if (versionAttempt % 2 === 1) {
+            dismissChromeModalsIfPresent();
+          }
         }
-        const res = await fetch(`http://127.0.0.1:${CDP_PORT}/json/version`);
-        if (!res.ok) return null;
-        return res.json();
+        versionAttempt++;
+        return null;
       },
-      { timeoutMs: 45_000, intervalMs: 1500, label: 'Chrome Android CDP /json/version' }
+      { timeoutMs: 65_000, intervalMs: 2000, label: 'Chrome Android CDP /json/version' }
     );
     console.log('✅ Connected to Chrome Android CDP:', versionInfo.Browser);
 
