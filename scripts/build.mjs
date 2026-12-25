@@ -366,17 +366,17 @@ function writeBookmarklet() {
   new Function(decodedCheck);
   fs.writeFileSync(path.join(outDir, 'bookmarklet.txt'), offlineHref, 'utf8');
 
-  // 2. Ultra-short (~410 bytes) loader bookmarklet (loads full v2 HUD once repo is public)
+  // 2. Ultra-short (~414 bytes) zero-percent-encoded loader bookmarklet (loads full v2 HUD from public repo)
   const loaderJs =
-    `(()=>{var s=document.createElement('script');` +
-    `s.src='https://cdn.jsdelivr.net/gh/xaethyr/MultiVoxPimantle@main/dist/chrome/content.bundle.js?v='+Date.now();` +
-    `s.onerror=()=>fetch('https://raw.githubusercontent.com/xaethyr/MultiVoxPimantle/main/dist/chrome/content.bundle.js')` +
-    `.then(r=>{if(!r.ok)throw r.status;return r.text()})` +
-    `.then(t=>(0,eval)(t))` +
-    `.catch(e=>alert('MultiVox failed to load (is repo public?): '+e));` +
+    `(function(){var s=document.createElement('script');` +
+    `s.src='https://cdn.jsdelivr.net/gh/xaethyr/MultiVoxPimantle@main/dist/chrome/content.bundle.js';` +
+    `s.onerror=function(){fetch('https://raw.githubusercontent.com/xaethyr/MultiVoxPimantle/main/dist/chrome/content.bundle.js')` +
+    `.then(function(r){if(!r.ok)throw r.status;return r.text()})` +
+    `.then(function(t){(0,eval)(t)})` +
+    `.catch(function(e){alert('MultiVox: '+e)})};` +
     `document.head.appendChild(s)})()`;
   new Function(loaderJs);
-  const loaderHref = encodeBookmarkletUri(loaderJs);
+  const loaderHref = `javascript:void(${loaderJs})`;
   fs.writeFileSync(path.join(outDir, 'bookmarklet-loader.txt'), loaderHref, 'utf8');
 
   const testHref = `javascript:void(alert('MultiVox bookmarklet works on '+location.hostname))`;

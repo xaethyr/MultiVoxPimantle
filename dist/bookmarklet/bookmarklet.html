@@ -26,12 +26,12 @@
   </div>
 
   <div class="box">
-    <h2>Option 1 (Best for Chrome 159 Android — ~472 bytes, Public Repo)</h2>
+    <h2>Option 1 (Best for Chrome 159 Android — ~453 bytes, Public Repo)</h2>
     <p>Tiny loader that fetches the full MultiVox v2 bundle (including Room Mics) from GitHub/jsDelivr. Requires the <code>xaethyr/MultiVoxPimantle</code> repo to be <strong>Public</strong>.</p>
-    <a class="btn" href="javascript:void((()=%3E{var s=document.createElement('script');s.src='https://cdn.jsdelivr.net/gh/xaethyr/MultiVoxPimantle@main/dist/chrome/content.bundle.js%3Fv='+Date.now();s.onerror=()=%3Efetch('https://raw.githubusercontent.com/xaethyr/MultiVoxPimantle/main/dist/chrome/content.bundle.js').then(r=%3E{if(!r.ok)throw r.status;return r.text()}).then(t=%3E(0,eval)(t)).catch(e=%3Ealert('MultiVox failed to load (is repo public%3F): '+e));document.head.appendChild(s)})())">MultiVox Pimantle (Loader)</a>
-    <textarea id="code-loader" readonly>javascript:void((()=%3E{var s=document.createElement('script');s.src='https://cdn.jsdelivr.net/gh/xaethyr/MultiVoxPimantle@main/dist/chrome/content.bundle.js%3Fv='+Date.now();s.onerror=()=%3Efetch('https://raw.githubusercontent.com/xaethyr/MultiVoxPimantle/main/dist/chrome/content.bundle.js').then(r=%3E{if(!r.ok)throw r.status;return r.text()}).then(t=%3E(0,eval)(t)).catch(e=%3Ealert('MultiVox failed to load (is repo public%3F): '+e));document.head.appendChild(s)})())</textarea>
+    <a class="btn" href="javascript:void((function(){var s=document.createElement('script');s.src='https://cdn.jsdelivr.net/gh/xaethyr/MultiVoxPimantle@main/dist/chrome/content.bundle.js';s.onerror=function(){fetch('https://raw.githubusercontent.com/xaethyr/MultiVoxPimantle/main/dist/chrome/content.bundle.js').then(function(r){if(!r.ok)throw r.status;return r.text()}).then(function(t){(0,eval)(t)}).catch(function(e){alert('MultiVox: '+e)})};document.head.appendChild(s)})())">MultiVox Pimantle (Loader)</a>
+    <textarea id="code-loader" readonly>javascript:void((function(){var s=document.createElement('script');s.src='https://cdn.jsdelivr.net/gh/xaethyr/MultiVoxPimantle@main/dist/chrome/content.bundle.js';s.onerror=function(){fetch('https://raw.githubusercontent.com/xaethyr/MultiVoxPimantle/main/dist/chrome/content.bundle.js').then(function(r){if(!r.ok)throw r.status;return r.text()}).then(function(t){(0,eval)(t)}).catch(function(e){alert('MultiVox: '+e)})};document.head.appendChild(s)})())</textarea>
     <br />
-    <button data-copy="code-loader" type="button">Copy Tiny Loader (472 chars)</button>
+    <button data-copy="code-loader" type="button">Copy Tiny Loader (453 chars)</button>
     <span class="meta" id="msg-code-loader"></span>
   </div>
 

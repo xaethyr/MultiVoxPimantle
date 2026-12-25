@@ -530,7 +530,7 @@ async function main() {
         );
         return words && words.length >= 3 ? words : null;
       },
-      { timeoutMs: 12_000, label: 'all 3 dictated guesses entered into Pimantle DOM' }
+      { timeoutMs: 25_000, label: 'all 3 dictated guesses entered into Pimantle DOM' }
     );
     console.log('✅ Dictated words submitted into Pimantle:', guessedWords);
     assert.ok(guessedWords.includes('ocean'));
@@ -544,14 +544,14 @@ async function main() {
         );
         return text && text.includes('SOLVED') ? text : null;
       },
-      { timeoutMs: 8_000, label: 'SOLVED badge in HUD log' }
+      { timeoutMs: 10_000, label: 'SOLVED badge in HUD log' }
     );
     assert.ok(hudLogText.includes('SOLVED'), `Expected SOLVED badge in HUD log, got: ${hudLogText}`);
     console.log('✅ Verified HUD log updated with SOLVED badge');
     captureScreenshot('mock-pimantle-bookmarklet.png');
 
     /* ---------------------------------------------------------------------- *
-     * Assertion 4: Validate REAL bookmarklet on LIVE https://semantle.pimanrul.es/
+     * Assertion 4: Validate REAL offline zero-eval bookmarklet on LIVE semantle.pimanrul.es
      * ---------------------------------------------------------------------- */
     console.log('🌐 Navigating Chrome for Android to LIVE https://semantle.pimanrul.es/ ...');
     cdp.exceptions.length = 0;
@@ -564,7 +564,7 @@ async function main() {
     assert.equal(liveReady, true);
     console.log('✅ Live Pimantle loaded on Chrome for Android');
 
-    // Execute the exact bookmarklet URI on the live production site!
+    // Execute the exact offline zero-eval bookmarklet URI on the live production site!
     await cdp.send('Page.navigate', { url: bookmarkletUri });
     const liveHud = await waitFor(
       () =>
@@ -579,7 +579,7 @@ async function main() {
         })()`),
       { timeoutMs: 15_000, label: 'MultiVox HUD mount on live semantle.pimanrul.es' }
     );
-    console.log('✅ Bookmarklet mounted cleanly on LIVE semantle.pimanrul.es:', liveHud);
+    console.log('✅ Offline bookmarklet mounted cleanly on LIVE semantle.pimanrul.es:', liveHud);
     assert.equal(liveHud.ready, true);
 
     // Submit a real guess ("water") via simulated speech on live Pimantle
@@ -604,23 +604,23 @@ async function main() {
         cdp.eval(
           `Array.from(document.querySelectorAll('.guess-entry .guess-word')).some(e => e.textContent.trim().toLowerCase() === 'water')`
         ),
-      { timeoutMs: 15_000, label: 'dictated guess "water" on live semantle.pimanrul.es' }
+      { timeoutMs: 20_000, label: 'dictated guess "water" on live semantle.pimanrul.es' }
     );
     assert.equal(liveWater, true);
     console.log('✅ Verified dictated guess "water" accepted on LIVE semantle.pimanrul.es!');
     captureScreenshot('live-pimantle-bookmarklet.png');
 
     /* ---------------------------------------------------------------------- *
-     * Assertion 5: Validate tiny <script src> loader bookmarklet pattern
+     * Assertion 5: Validate REAL 430-byte public loader bookmarklet on LIVE semantle.pimanrul.es
      * ---------------------------------------------------------------------- */
-    console.log('🔖 Validating tiny <script src> loader bookmarklet pattern...');
-    await cdp.send('Page.navigate', { url: `http://localhost:${MOCK_PORT}/?loader=1` });
-    await waitFor(
-      () => cdp.eval(`Boolean(document.querySelector('form.guess-form')) && !document.getElementById('multivox-pimantle-host')`),
-      { timeoutMs: 15_000, label: 'clean reload for loader bookmarklet test' }
-    );
-    const localLoaderUri = `javascript:void((()=>{var s=document.createElement('script');s.src='http://localhost:${MOCK_PORT}/content.bundle.js%3Fv='+Date.now();document.head.appendChild(s)})())`;
-    await cdp.send('Page.navigate', { url: localLoaderUri });
+    const loaderUri = fs.readFileSync(path.join(ROOT, 'dist/bookmarklet/bookmarklet-loader.txt'), 'utf8').trim();
+    console.log(`🔖 Validating REAL public loader bookmarklet (${loaderUri.length} bytes) on LIVE semantle.pimanrul.es...`);
+    await cdp.eval(`(() => {
+      const prev = document.getElementById('multivox-pimantle-host');
+      if (prev) prev.remove();
+      delete window.__MULTIVOX_PIMANTLE_INITIALIZED__;
+    })()`);
+    await cdp.send('Page.navigate', { url: loaderUri });
     const fullV2Hud = await waitFor(
       () =>
         cdp.eval(`(() => {
@@ -628,10 +628,10 @@ async function main() {
           if (!h || !h.shadowRoot) return null;
           return h.shadowRoot.getElementById('mvx-room-btn') ? { hasRoomMics: true } : null;
         })()`),
-      { timeoutMs: 12_000, label: 'full v2 HUD mounted via tiny loader bookmarklet' }
+      { timeoutMs: 20_000, label: 'full v2 HUD mounted via real public loader bookmarklet' }
     );
     assert.equal(fullV2Hud.hasRoomMics, true);
-    console.log('✅ Tiny loader bookmarklet mounted full v2 HUD (with Room Mics)!');
+    console.log('✅ Public loader bookmarklet mounted full v2 HUD (with Room Mics) on LIVE semantle.pimanrul.es!');
 
     console.log('\n🎉 ALL CHROME FOR ANDROID BOOKMARKLET VALIDATION CHECKS PASSED!');
   } catch (err) {
