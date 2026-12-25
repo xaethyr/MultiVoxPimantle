@@ -51,12 +51,12 @@ If you have a Mac with Xcode:
 **Two practical ways to run MultiVox on Android:**
 
 #### Path 1 — Bookmarklet right inside Chrome for Android (Zero extra browser needed!)
-Chrome for Android **does** support the Web Speech API (`webkitSpeechRecognition`) and allows running `javascript:` bookmarklets directly on the active page!
-1. Open `dist/bookmarklet/bookmarklet.html` (or copy the URL from `dist/bookmarklet/bookmarklet.txt`).
-2. Bookmark `https://semantle.pimanrul.es/` in Chrome for Android.
-3. Edit the bookmark: rename it to `MultiVox` and replace the URL with the copied `javascript:...` bookmarklet.
-4. Whenever you are on `https://semantle.pimanrul.es/`, tap the Chrome address bar, type `MultiVox`, and tap the ★ bookmark entry.
-5. The full **MultiVox** Shadow DOM HUD injects directly into the Pimantle page and uses Chrome's built-in Google Speech Recognition!
+Chrome for Android **does** support the Web Speech API (`webkitSpeechRecognition`) and allows running `javascript:` bookmarklets directly on the active page.
+1. Open `dist/bookmarklet/bookmarklet.html` (or copy the ~472-byte URL from `dist/bookmarklet/bookmarklet-loader.txt` if the repo is public, or the self-contained zero-`eval` offline version from `dist/bookmarklet/bookmarklet.txt`).
+2. Bookmark any page in Chrome for Android (e.g., `https://semantle.pimanrul.es/`).
+3. Edit the bookmark: rename it to `MultiVox` and replace the URL with the copied `javascript:void(...)` bookmarklet.
+4. **Important Chrome for Android rule**: Stay on `https://semantle.pimanrul.es/` — do **not** tap the bookmark from the Bookmarks Manager screen (Chrome ignores `javascript:` bookmarks opened there). Instead, tap the **Chrome address bar**, type `MultiVox`, and tap the **★ bookmark suggestion** in the dropdown!
+5. The **MultiVox** Shadow DOM HUD injects directly into the Pimantle page and uses Chrome's built-in Google Speech Recognition!
 
 #### Path 2 — Switch to a Mobile Browser with Extensions on Android
 - **Firefox for Android** (see Section C below) — full WebExtension support, works with our **Mic VAD + Whisper** engine.

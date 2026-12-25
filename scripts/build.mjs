@@ -330,28 +330,59 @@ function writeUserscript(contentBundle) {
   );
 }
 
-function writeBookmarklet(contentBundle) {
-  const outDir = path.join(DIST, 'bookmarklet');
-  ensureDir(outDir);
-
-  // Strip JSDoc / block comments and leading indentation before deflate-raw compression
-  // so the self-contained bookmarklet stays well under mobile Chrome's URL limits.
-  const compactBundle = contentBundle
+function compactJsForBookmarklet(source) {
+  return source
     .replace(/\/\*[\s\S]*?\*\//g, '')
     .split('\n')
     .map((line) => line.trim())
     .filter((line) => line.length > 0 && !line.startsWith('//'))
-    .join('\n');
+    .join(' ')
+    .replace(/([;{},(])\s+/g, '$1')
+    .replace(/\s+([}\])])/g, '$1');
+}
 
-  // Verify compacted bundle still parses cleanly
-  new Function(compactBundle);
+function encodeBookmarkletUri(jsBody) {
+  // Encode only URI-unsafe characters so Chrome's GURL parser never splits on #/?
+  // or corrupts % while keeping ASCII JS tokens compact.
+  const encoded = jsBody.replace(/[%#?"<>\\\s\u0080-\uffff]/g, (ch) => {
+    if (ch === ' ') return ' ';
+    return encodeURIComponent(ch);
+  });
+  return `javascript:void(${encoded})`;
+}
 
-  const compressedB64 = zlib
-    .deflateRawSync(Buffer.from(compactBundle, 'utf8'), { level: 9 })
-    .toString('base64');
-  const loaderJs = `(async()=>{const b=Uint8Array.from(atob('${compressedB64}'),c=>c.charCodeAt(0));const t=await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text();(0,eval)(t);})();`;
-  const bookmarkletHref = `javascript:${loaderJs}`;
-  fs.writeFileSync(path.join(outDir, 'bookmarklet.txt'), bookmarkletHref, 'utf8');
+function writeBookmarklet() {
+  const outDir = path.join(DIST, 'bookmarklet');
+  ensureDir(outDir);
+
+  // 1. Self-contained zero-eval mobile bookmarklet (< 8 KB, works even on private repos & offline)
+  const liteRaw = fs.readFileSync(path.join(ROOT, 'src/bookmarklet-lite.js'), 'utf8');
+  const liteCompact = compactJsForBookmarklet(liteRaw).replace(/;$/, '');
+  new Function(liteCompact);
+
+  const offlineHref = encodeBookmarkletUri(liteCompact);
+  // Verify round-trip URL decode produces valid JS
+  const decodedCheck = decodeURIComponent(offlineHref.slice('javascript:'.length));
+  new Function(decodedCheck);
+  fs.writeFileSync(path.join(outDir, 'bookmarklet.txt'), offlineHref, 'utf8');
+
+  // 2. Ultra-short (~410 bytes) loader bookmarklet (loads full v2 HUD once repo is public)
+  const loaderJs =
+    `(()=>{var s=document.createElement('script');` +
+    `s.src='https://cdn.jsdelivr.net/gh/xaethyr/MultiVoxPimantle@main/dist/chrome/content.bundle.js?v='+Date.now();` +
+    `s.onerror=()=>fetch('https://raw.githubusercontent.com/xaethyr/MultiVoxPimantle/main/dist/chrome/content.bundle.js')` +
+    `.then(r=>{if(!r.ok)throw r.status;return r.text()})` +
+    `.then(t=>(0,eval)(t))` +
+    `.catch(e=>alert('MultiVox failed to load (is repo public?): '+e));` +
+    `document.head.appendChild(s)})()`;
+  new Function(loaderJs);
+  const loaderHref = encodeBookmarkletUri(loaderJs);
+  fs.writeFileSync(path.join(outDir, 'bookmarklet-loader.txt'), loaderHref, 'utf8');
+
+  const testHref = `javascript:void(alert('MultiVox bookmarklet works on '+location.hostname))`;
+
+  const escapeAttr = (s) => s.replace(/&/g, '&amp;').replace(/"/g, '&quot;');
+  const escapeHtml = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
 
   const html = `<!DOCTYPE html>
 <html lang="en">
@@ -360,51 +391,72 @@ function writeBookmarklet(contentBundle) {
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>MultiVox Pimantle — Bookmarklet Installer (Chrome Android & Desktop)</title>
   <style>
-    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #0e1a21; color: #eef5f9; max-width: 720px; margin: 36px auto; padding: 0 16px; line-height: 1.6; }
-    h1 { color: #7dd3fc; }
-    .btn { display: inline-block; padding: 12px 18px; border-radius: 12px; background: linear-gradient(135deg, #0e7490, #0369a1); color: #fff; text-decoration: none; font-weight: 700; margin: 12px 0; }
-    .box { background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.12); border-radius: 12px; padding: 16px; margin: 16px 0; }
-    textarea { width: 100%; height: 110px; background: #071015; color: #cbd5e1; border: 1px solid rgba(255,255,255,0.15); border-radius: 8px; padding: 8px; font-family: monospace; font-size: 11px; }
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #0e1a21; color: #eef5f9; max-width: 740px; margin: 28px auto; padding: 0 16px 40px; line-height: 1.55; }
+    h1 { color: #7dd3fc; margin-bottom: 6px; }
+    h2 { margin-top: 0; font-size: 17px; color: #e0f2fe; }
+    .btn { display: inline-block; padding: 11px 16px; border-radius: 12px; background: linear-gradient(135deg, #0e7490, #0369a1); color: #fff; text-decoration: none; font-weight: 700; margin: 8px 8px 8px 0; }
+    .box { background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.12); border-radius: 14px; padding: 16px; margin: 16px 0; }
+    .warn { background: rgba(245,158,11,0.12); border: 1px solid rgba(245,158,11,0.38); border-radius: 12px; padding: 12px 14px; margin: 14px 0; font-size: 13px; color: #fde68a; }
+    textarea { width: 100%; height: 90px; background: #071015; color: #cbd5e1; border: 1px solid rgba(255,255,255,0.15); border-radius: 8px; padding: 8px; font-family: monospace; font-size: 11px; }
     code { background: rgba(255,255,255,0.1); padding: 2px 6px; border-radius: 4px; color: #7dd3fc; }
-    button { background: #0284c7; color: #fff; border: none; border-radius: 8px; padding: 8px 14px; font-weight: 700; cursor: pointer; margin-top: 8px; }
+    button { background: #0284c7; color: #fff; border: none; border-radius: 8px; padding: 9px 14px; font-weight: 700; cursor: pointer; margin-top: 8px; }
+    .meta { font-size: 12px; color: #94a3b8; margin-left: 8px; }
   </style>
 </head>
 <body>
-  <h1>🎙 MultiVox Pimantle — Bookmarklet</h1>
-  <p>Use this on <strong>Chrome for Android</strong> (which does not support extensions) or any desktop browser without installing an extension.</p>
+  <h1>MultiVox Pimantle — Bookmarklet Installer</h1>
+  <p>Run voice dictation inside <strong>Chrome for Android</strong> without installing an extension.</p>
 
-  <div class="box">
-    <h2>Desktop: Drag to Bookmarks Bar</h2>
-    <a class="btn" href="${bookmarkletHref.replace(/"/g, '&quot;')}">🎙 MultiVox Pimantle</a>
+  <div class="warn">
+    <strong>Important Chrome for Android Rule:</strong> Tapping a <code>javascript:</code> bookmark from the <em>Bookmarks Manager</em> screen does nothing in Chrome for Android! You <strong>must</strong> stay on <code>https://semantle.pimanrul.es/</code>, tap the <strong>address bar</strong>, type <code>MultiVox</code>, and tap the <strong>★ bookmark suggestion</strong> in the dropdown.
   </div>
 
   <div class="box">
-    <h2>Chrome for Android Setup (1 minute)</h2>
-    <ol>
-      <li>Tap <strong>Copy Bookmarklet URL</strong> below.</li>
-      <li>Bookmark any page in Chrome for Android (e.g., <code>https://semantle.pimanrul.es/</code>).</li>
-      <li>Open <strong>Bookmarks</strong> → edit that bookmark → rename it to <code>MultiVox</code> and paste the copied code into the <strong>URL</strong> field.</li>
-      <li>While on <code>https://semantle.pimanrul.es/</code>, tap the Chrome address bar, type <code>MultiVox</code>, and tap the ★ bookmark suggestion to launch the voice HUD!</li>
-    </ol>
-    <textarea id="code" readonly>${bookmarkletHref.replace(/</g, '&lt;')}</textarea>
+    <h2>Option 1 (Best for Chrome 159 Android — ~${loaderHref.length} bytes, Public Repo)</h2>
+    <p>Tiny loader that fetches the full MultiVox v2 bundle (including Room Mics) from GitHub/jsDelivr. Requires the <code>xaethyr/MultiVoxPimantle</code> repo to be <strong>Public</strong>.</p>
+    <a class="btn" href="${escapeAttr(loaderHref)}">MultiVox Pimantle (Loader)</a>
+    <textarea id="code-loader" readonly>${escapeHtml(loaderHref)}</textarea>
     <br />
-    <button id="copy-btn" type="button">Copy Bookmarklet URL</button>
-    <span id="copied" style="margin-left:8px;color:#6ee7b7;display:none;">Copied!</span>
+    <button data-copy="code-loader" type="button">Copy Tiny Loader (${loaderHref.length} chars)</button>
+    <span class="meta" id="msg-code-loader"></span>
+  </div>
+
+  <div class="box">
+    <h2>Option 2 (Self-Contained / Offline / Private Repo — ${offlineHref.length} bytes, Zero eval)</h2>
+    <p>Compact standalone bookmarklet under Chrome Android's 8 KB URL limit. Uses zero <code>eval()</code> and works completely offline without external requests.</p>
+    <a class="btn" href="${escapeAttr(offlineHref)}">MultiVox Pimantle (Offline Lite)</a>
+    <textarea id="code-offline" readonly>${escapeHtml(offlineHref)}</textarea>
+    <br />
+    <button data-copy="code-offline" type="button">Copy Offline Lite (${offlineHref.length} chars)</button>
+    <span class="meta" id="msg-code-offline"></span>
+  </div>
+
+  <div class="box">
+    <h2>Diagnostic: Test Chrome Android Omnibox Bookmarklets (${testHref.length} chars)</h2>
+    <p>If nothing happens, save this tiny 64-char test bookmarklet as <code>TestMVX</code>, open <code>semantle.pimanrul.es</code>, type <code>TestMVX</code> in the address bar, and tap the ★ suggestion. You should immediately see a popup alert.</p>
+    <textarea id="code-test" style="height:44px;" readonly>${escapeHtml(testHref)}</textarea>
+    <br />
+    <button data-copy="code-test" type="button">Copy 1-Line Test</button>
+    <span class="meta" id="msg-code-test"></span>
   </div>
 
   <script>
-    document.getElementById('copy-btn').addEventListener('click', async () => {
-      const ta = document.getElementById('code');
-      ta.select();
-      try {
-        await navigator.clipboard.writeText(ta.value);
-      } catch {
-        document.execCommand('copy');
-      }
-      const msg = document.getElementById('copied');
-      msg.style.display = 'inline';
-      setTimeout(() => (msg.style.display = 'none'), 2000);
-    });
+    for (const btn of document.querySelectorAll('button[data-copy]')) {
+      btn.addEventListener('click', async () => {
+        const id = btn.dataset.copy;
+        const ta = document.getElementById(id);
+        ta.select();
+        try {
+          await navigator.clipboard.writeText(ta.value);
+        } catch {
+          document.execCommand('copy');
+        }
+        const msg = document.getElementById('msg-' + id);
+        msg.textContent = 'Copied!';
+        msg.style.color = '#6ee7b7';
+        setTimeout(() => (msg.textContent = ''), 2000);
+      });
+    }
   </script>
 </body>
 </html>
@@ -433,14 +485,14 @@ function main() {
   writeExtensionTarget('firefox', firefoxManifest(), contentBundle, iconBuffers);
   writeExtensionTarget('safari', safariManifest(), contentBundle, iconBuffers);
   writeUserscript(contentBundle);
-  writeBookmarklet(contentBundle);
+  writeBookmarklet();
 
   console.log(`Built MultiVox Pimantle v${PKG.version}:`);
   console.log('  - dist/chrome/      (Chrome, Edge, Brave, Edge for Android)');
   console.log('  - dist/firefox/     (Firefox Desktop & Firefox for Android)');
   console.log('  - dist/safari/      (Safari macOS & iOS Web Extension)');
   console.log('  - dist/userscript/  (iOS Safari Userscripts/Stay & Tampermonkey)');
-  console.log('  - dist/bookmarklet/ (Chrome for Android & no-install bookmarklet)');
+  console.log('  - dist/bookmarklet/ (Chrome Android compact zero-eval + tiny public loader)');
 }
 
 main();

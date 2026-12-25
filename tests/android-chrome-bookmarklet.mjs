@@ -181,8 +181,14 @@ const CLEAN_MOCK_HTML = `<!DOCTYPE html>
 </html>`;
 
 function startMockServer() {
+  const bundlePath = path.join(ROOT, 'dist/chrome/content.bundle.js');
   return new Promise((resolve) => {
     const server = http.createServer((req, res) => {
+      if (req.url && req.url.startsWith('/content.bundle.js')) {
+        res.writeHead(200, { 'Content-Type': 'application/javascript; charset=utf-8' });
+        res.end(fs.readFileSync(bundlePath, 'utf8'));
+        return;
+      }
       res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
       res.end(CLEAN_MOCK_HTML);
     });
@@ -603,6 +609,29 @@ async function main() {
     assert.equal(liveWater, true);
     console.log('✅ Verified dictated guess "water" accepted on LIVE semantle.pimanrul.es!');
     captureScreenshot('live-pimantle-bookmarklet.png');
+
+    /* ---------------------------------------------------------------------- *
+     * Assertion 5: Validate tiny <script src> loader bookmarklet pattern
+     * ---------------------------------------------------------------------- */
+    console.log('🔖 Validating tiny <script src> loader bookmarklet pattern...');
+    await cdp.send('Page.navigate', { url: `http://localhost:${MOCK_PORT}/?loader=1` });
+    await waitFor(
+      () => cdp.eval(`Boolean(document.querySelector('form.guess-form')) && !document.getElementById('multivox-pimantle-host')`),
+      { timeoutMs: 15_000, label: 'clean reload for loader bookmarklet test' }
+    );
+    const localLoaderUri = `javascript:void((()=>{var s=document.createElement('script');s.src='http://localhost:${MOCK_PORT}/content.bundle.js%3Fv='+Date.now();document.head.appendChild(s)})())`;
+    await cdp.send('Page.navigate', { url: localLoaderUri });
+    const fullV2Hud = await waitFor(
+      () =>
+        cdp.eval(`(() => {
+          const h = document.getElementById('multivox-pimantle-host');
+          if (!h || !h.shadowRoot) return null;
+          return h.shadowRoot.getElementById('mvx-room-btn') ? { hasRoomMics: true } : null;
+        })()`),
+      { timeoutMs: 12_000, label: 'full v2 HUD mounted via tiny loader bookmarklet' }
+    );
+    assert.equal(fullV2Hud.hasRoomMics, true);
+    console.log('✅ Tiny loader bookmarklet mounted full v2 HUD (with Room Mics)!');
 
     console.log('\n🎉 ALL CHROME FOR ANDROID BOOKMARKLET VALIDATION CHECKS PASSED!');
   } catch (err) {

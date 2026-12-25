@@ -44,12 +44,24 @@ test('all 5 platform build outputs exist and are valid', () => {
   assert.match(usContent, /==UserScript==/);
   assert.match(usContent, /@match\s+https:\/\/semantle\.pimanrul\.es\/\*/);
 
-  // Bookmarklet target (Chrome for Android)
+  // Bookmarklet targets (Chrome for Android: zero-eval offline + tiny public loader)
   const bmHtml = path.join(DIST, 'bookmarklet/bookmarklet.html');
   const bmTxt = path.join(DIST, 'bookmarklet/bookmarklet.txt');
+  const bmLoaderTxt = path.join(DIST, 'bookmarklet/bookmarklet-loader.txt');
   assert.ok(fs.existsSync(bmHtml));
   assert.ok(fs.existsSync(bmTxt));
+  assert.ok(fs.existsSync(bmLoaderTxt));
+
   const bmUrl = fs.readFileSync(bmTxt, 'utf8');
-  assert.ok(bmUrl.startsWith('javascript:'));
-  assert.ok(bmUrl.length < 32768, `Bookmarklet too large for mobile Chrome (${bmUrl.length} bytes)`);
+  assert.ok(bmUrl.startsWith('javascript:void('));
+  assert.ok(!bmUrl.includes('eval('), 'Offline mobile bookmarklet must not use eval()');
+  assert.ok(!bmUrl.includes('#'), 'Bookmarklet URI must percent-encode # to avoid URL fragment truncation');
+  assert.ok(bmUrl.length < 16384, `Offline bookmarklet too large (${bmUrl.length} bytes)`);
+  assert.doesNotThrow(() => new Function(decodeURIComponent(bmUrl.slice('javascript:'.length))));
+
+  const loaderUrl = fs.readFileSync(bmLoaderTxt, 'utf8');
+  assert.ok(loaderUrl.startsWith('javascript:void('));
+  assert.ok(!loaderUrl.includes('#'), 'Loader bookmarklet URI must not contain raw #');
+  assert.ok(loaderUrl.length < 600, `Tiny loader bookmarklet should be < 600 bytes (${loaderUrl.length})`);
+  assert.doesNotThrow(() => new Function(decodeURIComponent(loaderUrl.slice('javascript:'.length))));
 });
